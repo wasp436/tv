@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>電視壁掛支架安裝模擬器</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+        background: #12121e;
+        color: #dde1f0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      header {
+        background: #1a1a30;
+        padding: 12px 24px;
+        border-bottom: 2px solid #2a2a50;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      header h1 {
+        font-size: 1.1rem;
+        color: #e94560;
+        letter-spacing: 1px;
+      }
+      header .subtitle {
+        font-size: 0.75rem;
+        color: #6a6a90;
+      }
+
+      .layout {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+
+      /* ── 左側控制面板 ── */
+      .sidebar {
+        width: 280px;
+        flex-shrink: 0;
+        background: #1a1a30;
+        border-right: 1px solid #2a2a50;
+        overflow-y: auto;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .sidebar::-webkit-scrollbar {
+        width: 5px;
+      }
+      .sidebar::-webkit-scrollbar-track {
+        background: #12121e;
+      }
+      .sidebar::-webkit-scrollbar-thumb {
+        background: #2a2a50;
+        border-radius: 4px;
+      }
+
+      .card {
+        background: #12121e;
+        border: 1px solid #2a2a50;
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+      .card-title {
+        font-size: 0.7rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: #e94560;
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #2a2a50;
+      }
+
+      .field {
+        margin-bottom: 9px;
+      }
+      .field:last-child {
+        margin-bottom: 0;
+      }
+      .field label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.76rem;
+        color: #8a8aaa;
+        margin-bottom: 4px;
+      }
+      .field label .unit {
+        color: #505070;
+      }
+      .field input[type="number"] {
+        width: 100%;
+        background: #1a1a30;
+        border: 1px solid #2a2a50;
+        color: #dde1f0;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 0.85rem;
+        transition: border-color 0.2s;
+      }
+      .field input[type="number"]:focus {
+        outline: none;
+        border-color: #e94560;
+      }
+
+      /* ── 主視圖 ── */
+      .main-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      #canvas {
+        flex: 1;
+        min-height: 0;
+        display: block;
+        width: 100%;
+      }
+
+      select {
+        width: 100%;
+        background: #1a1a30;
+        border: 1px solid #2a2a50;
+        color: #dde1f0;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 0.82rem;
+      }
+      select:focus {
+        outline: none;
+        border-color: #e94560;
+      }
+
+      .toggle-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #2a2a50;
+      }
+      .toggle-wrap > span {
+        font-size: 0.76rem;
+        color: #8a8aaa;
+        flex: 1;
+      }
+      .toggle-sw {
+        position: relative;
+        width: 36px;
+        height: 20px;
+        flex-shrink: 0;
+      }
+      .toggle-sw input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      .toggle-sw .slider {
+        position: absolute;
+        inset: 0;
+        background: #2a2a50;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .toggle-sw .slider::before {
+        content: "";
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        left: 3px;
+        bottom: 3px;
+        background: #606080;
+        border-radius: 50%;
+        transition: 0.2s;
+      }
+      .toggle-sw input:checked + .slider {
+        background: #4a1525;
+      }
+      .toggle-sw input:checked + .slider::before {
+        transform: translateX(16px);
+        background: #e94560;
+      }
+
+      .btn-reset,
+      .btn-icon {
+        background: none;
+        border: 1px solid #3a3a6a;
+        color: #6a6a90;
+        padding: 5px 14px;
+        border-radius: 5px;
+        font-size: 0.75rem;
+        cursor: pointer;
+        font-family: inherit;
+        white-space: nowrap;
+        transition:
+          border-color 0.2s,
+          color 0.2s;
+      }
+      .btn-reset {
+        margin-left: auto;
+      }
+      .btn-reset:hover {
+        border-color: #e94560;
+        color: #e94560;
+      }
+      .btn-icon:hover {
+        border-color: #4ade80;
+        color: #4ade80;
+      }
+
+      .slot-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .slot-col {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        align-items: center;
+      }
+      .slot-col .slot-label {
+        font-size: 0.68rem;
+        color: #8a8aaa;
+        font-weight: bold;
+        margin-bottom: 2px;
+      }
+      .slot-col button {
+        width: 100%;
+        padding: 5px 0;
+        background: #1a1a30;
+        border: 1px solid #2a2a50;
+        border-radius: 4px;
+        color: #6a6a90;
+        font-size: 0.68rem;
+        cursor: pointer;
+        font-family: inherit;
+        transition:
+          border-color 0.15s,
+          color 0.15s;
+      }
+      .slot-col button:hover:not(:disabled) {
+        border-color: #60a5fa;
+        color: #60a5fa;
+      }
+      .slot-col button.slot-active {
+        border-color: #e94560;
+        color: #e94560;
+      }
+      .slot-col button:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      /* ── 手機版 RWD ── */
+      @media (max-width: 640px) {
+        body {
+          height: 100svh;
+        }
+        header {
+          padding: 8px 14px;
+          gap: 6px;
+        }
+        header h1 {
+          font-size: 0.88rem;
+        }
+        header .subtitle {
+          display: none;
+        }
+
+        .layout {
+          flex-direction: column;
+        }
+
+        /* 控制面板移到下方，橫向卡片排列 */
+        .sidebar {
+          order: 2;
+          width: 100%;
+          height: auto;
+          max-height: 195px;
+          border-right: none;
+          border-top: 1px solid #2a2a50;
+          padding: 8px;
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 8px;
+          overflow-y: auto;
+        }
+
+        .card {
+          flex: 1 1 145px;
+          padding: 8px 10px;
+        }
+        .card-title {
+          font-size: 0.62rem;
+          margin-bottom: 6px;
+          padding-bottom: 4px;
+        }
+        .field {
+          margin-bottom: 6px;
+        }
+        .field label {
+          font-size: 0.7rem;
+        }
+        /* font-size 16px 避免 iOS 自動縮放 */
+        .field input[type="number"] {
+          font-size: 16px;
+          padding: 7px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>📺 電視壁掛支架安裝模擬器</h1>
+      <span class="subtitle">側視圖 · 即時計算 · 碰撞檢測</span>
+      <button class="btn-icon" onclick="exportImage()">截圖</button>
+      <button class="btn-reset" onclick="resetToDefaults()">重設</button>
+    </header>
+
+    <div class="layout">
+      <!-- 左側控制面板 -->
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-title">房間尺寸</div>
+          <div class="field">
+            <label>天花板高度 <span class="unit">cm</span></label>
+            <input
+              type="number"
+              id="ceilingH"
+              value="250"
+              min="150"
+              max="500"
+              step="1"
+            />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">電視</div>
+          <div class="field">
+            <label>電視高度 <span class="unit">cm</span></label>
+            <input
+              type="number"
+              id="tvH"
+              value="57"
+              min="20"
+              max="200"
+              step="0.5"
+            />
+          </div>
+          <div class="field">
+            <label>電視寬度 <span class="unit">cm</span></label>
+            <input
+              type="number"
+              id="tvW"
+              value="122"
+              min="30"
+              max="300"
+              step="0.5"
+            />
+          </div>
+          <div class="field">
+            <label>電視頂部距天花板 <span class="unit">cm</span></label>
+            <input
+              type="number"
+              id="tvFromCeil"
+              value="70"
+              min="0"
+              max="400"
+              step="0.5"
+            />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">支架</div>
+          <div class="field">
+            <label>支架頂部距天花板 <span class="unit">cm</span></label>
+            <input
+              type="number"
+              id="bracketFromCeil"
+              value="60"
+              min="0"
+              max="400"
+              step="1"
+            />
+          </div>
+          <div class="field">
+            <label>支架總高度 <span class="unit">cm</span></label>
+            <input
+              type="number"
+              id="bracketH"
+              value="45"
+              min="10"
+              max="300"
+              step="1"
+            />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">方案比較</div>
+          <div class="slot-grid">
+            <div class="slot-col">
+              <span class="slot-label">方案 A</span>
+              <button id="saveSlotA" onclick="saveSlot('A')">儲存</button>
+              <button id="loadSlotA" onclick="loadSlot('A')" disabled>
+                載入
+              </button>
+            </div>
+            <div class="slot-col">
+              <span class="slot-label">方案 B</span>
+              <button id="saveSlotB" onclick="saveSlot('B')">儲存</button>
+              <button id="loadSlotB" onclick="loadSlot('B')" disabled>
+                載入
+              </button>
+            </div>
+            <div class="slot-col">
+              <span class="slot-label">方案 C</span>
+              <button id="saveSlotC" onclick="saveSlot('C')">儲存</button>
+              <button id="loadSlotC" onclick="loadSlot('C')" disabled>
+                載入
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右側主視圖 -->
+      <div class="main-area">
+        <canvas id="canvas"></canvas>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+
+      let drag = null;
+      let hoverTarget = null;
+
+      /* ── localStorage ── */
+      const LS_KEY = "tv-bracket-sim-v1";
+      const DEFAULTS = {
+        ceilingH: 250,
+        tvH: 57,
+        tvW: 122,
+        tvFromCeil: 70,
+        bracketFromCeil: 60,
+        bracketH: 45,
+      };
+
+      function collectState() {
+        const data = {};
+        Object.keys(DEFAULTS).forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) data[id] = el.value;
+        });
+        return data;
+      }
+
+      function applyState(data) {
+        Object.entries(data).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (el.type === "checkbox")
+            el.checked = val === true || val === "true";
+          else el.value = val;
+        });
+      }
+
+      function loadFromStorage() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+          applyState(saved);
+        } catch (e) {}
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify(collectState()));
+        } catch (e) {}
+      }
+
+      function resetToDefaults() {
+        applyState({ ...DEFAULTS });
+        try {
+          localStorage.removeItem(LS_KEY);
+        } catch (e) {}
+        draw();
+      }
+
+      /* ── 截圖匯出 ── */
+      function exportImage() {
+        const a = document.createElement("a");
+        a.download = "tv-bracket.png";
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      }
+
+      /* ── 方案比較 ── */
+      const SLOT_KEY = (s) => `tv-bracket-slot-${s}`;
+      let activeSlot = null;
+
+      function saveSlot(slot) {
+        try {
+          localStorage.setItem(SLOT_KEY(slot), JSON.stringify(collectState()));
+        } catch (e) {}
+        activeSlot = slot;
+        updateSlotButtons();
+      }
+
+      function loadSlot(slot) {
+        try {
+          const saved = JSON.parse(
+            localStorage.getItem(SLOT_KEY(slot)) || "null",
+          );
+          if (!saved) return;
+          applyState(saved);
+          activeSlot = slot;
+          updateSlotButtons();
+          saveToStorage();
+          draw();
+        } catch (e) {}
+      }
+
+      function updateSlotButtons() {
+        ["A", "B", "C"].forEach((s) => {
+          const hasData = !!localStorage.getItem(SLOT_KEY(s));
+          const loadBtn = document.getElementById(`loadSlot${s}`);
+          const saveBtn = document.getElementById(`saveSlot${s}`);
+          if (loadBtn) {
+            loadBtn.disabled = !hasData;
+            loadBtn.classList.toggle("slot-active", activeSlot === s);
+          }
+          if (saveBtn) {
+            saveBtn.classList.toggle("slot-active", activeSlot === s);
+          }
+        });
+      }
+
+      /* ── 取得所有參數 ── */
+      function params() {
+        const ceilingH = +document.getElementById("ceilingH").value;
+        const bracketH = +document.getElementById("bracketH").value;
+        const bracketFromCeil =
+          +document.getElementById("bracketFromCeil").value;
+        return {
+          ceilingH,
+          tvH: +document.getElementById("tvH").value,
+          tvW: +document.getElementById("tvW").value,
+          tvFromCeil: +document.getElementById("tvFromCeil").value,
+          bracketFromCeil,
+          bracketFloor: Math.max(0, ceilingH - bracketH - bracketFromCeil),
+          bracketH,
+          bracketDepth: 5,
+        };
+      }
+
+      /* ── 計算 ── */
+      function calc(p) {
+        const bracketTop = p.bracketFloor + p.bracketH;
+        const tvTop = p.ceilingH - p.tvFromCeil;
+        const tvBottom = tvTop - p.tvH;
+        return {
+          bracketTop,
+          bracketFloor: p.bracketFloor,
+          tvTop,
+          tvBottom,
+          bracketClear: p.ceilingH - bracketTop,
+          tvClear: p.ceilingH - tvTop,
+        };
+      }
+
+      /* ── 共用座標系（CSS px，hit test 和 draw 共享）── */
+      function sceneLayout(p) {
+        const W = canvas.offsetWidth;
+        const H = canvas.offsetHeight;
+        const padTop = 50,
+          padBot = 30,
+          padLeft = 90,
+          padRight = 40;
+        const scale = (H - padTop - padBot) / p.ceilingH;
+        const toY = (cm) => H - padBot - cm * scale;
+        const c = calc(p);
+        const bX = padLeft;
+        const bW = p.bracketDepth * scale;
+        const tvLeft = bX + bW + 6;
+        const tvW = Math.min(p.tvW * scale, W - tvLeft - padRight - 60);
+        return { W, H, scale, toY, c, bX, bW, tvLeft, tvW };
+      }
+
+      /* ── 點擊測試：同時檢查 X + Y，支架優先 ── */
+      function hitTest(mouseX, mouseY, L) {
+        const { c, toY, bX, bW, tvLeft, tvW } = L;
+        const brTopY = toY(c.bracketTop),
+          brBotY = toY(c.bracketFloor);
+        const tvTopY = toY(c.tvTop),
+          tvBotY = toY(c.tvBottom);
+        // 支架先檢查（X 範圍放寬讓它好點擊）
+        if (
+          mouseX >= bX - 12 &&
+          mouseX <= bX + bW + 20 &&
+          mouseY >= brTopY - 8 &&
+          mouseY <= brBotY + 8
+        )
+          return "bracket";
+        // 電視
+        if (
+          mouseX >= tvLeft - 8 &&
+          mouseX <= tvLeft + tvW + 8 &&
+          mouseY >= tvTopY - 8 &&
+          mouseY <= tvBotY + 8
+        )
+          return "tv";
+        return null;
+      }
+
+      /* ── 繪製 ── */
+      function draw() {
+        const p = params();
+        const L = sceneLayout(p);
+        const { W, H, scale, toY, c, bX, bW, tvLeft, tvW: tvDisplayW } = L;
+
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+          ctx.scale(dpr, dpr);
+        }
+        ctx.clearRect(0, 0, W, H);
+
+        const ceilY = toY(p.ceilingH);
+        const floorY = toY(0);
+
+        // 背景
+        ctx.fillStyle = "#0d0d1a";
+        ctx.fillRect(0, 0, W, H);
+        // 天花板
+        ctx.fillStyle = "#23233e";
+        ctx.fillRect(0, 0, W, ceilY);
+        ctx.fillStyle = "#3a3a6a";
+        ctx.fillRect(0, ceilY, W, 3);
+        // 地板
+        ctx.fillStyle = "#5a3d28";
+        ctx.fillRect(0, floorY, W, H - floorY);
+        ctx.fillStyle = "#7a5520";
+        ctx.fillRect(0, floorY, W, 3);
+        // 牆
+        ctx.fillStyle = "#2a2a4a";
+        ctx.fillRect(0, ceilY, bX, floorY - ceilY);
+        ctx.fillStyle = "#3e3e68";
+        ctx.fillRect(bX - 2, ceilY, 2, floorY - ceilY);
+
+        const brTopY = toY(c.bracketTop);
+        const brBotY = toY(c.bracketFloor);
+        const isBrHov = hoverTarget === "bracket";
+        const isTvHov = hoverTarget === "tv";
+
+        // 支架本體（hover 時亮邊）
+        ctx.fillStyle = "#607d8b";
+        ctx.fillRect(bX, brTopY, bW, brBotY - brTopY);
+        ctx.strokeStyle = isBrHov ? "#b0d0e0" : "#90a4ae";
+        ctx.lineWidth = isBrHov ? 2 : 1;
+        ctx.strokeRect(bX, brTopY, bW, brBotY - brTopY);
+
+        // 牆螺絲
+        for (let py = 0.15; py <= 0.85; py += 0.35) {
+          const sy = brTopY + (brBotY - brTopY) * py;
+          ctx.beginPath();
+          ctx.arc(bX - 4, sy, 3, 0, Math.PI * 2);
+          ctx.fillStyle = "#78909c";
+          ctx.fill();
+        }
+
+        // 支架拖曳把手 + 標籤
+        if (isBrHov) {
+          const midBY = (brTopY + brBotY) / 2;
+          drawGrip(bX + bW / 2, midBY, "#b0d0e0");
+          ctx.fillStyle = "#b0d0e0";
+          ctx.font = "bold 10px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("整組移動", bX + bW + 4, midBY - 6);
+        }
+
+        // 電視
+        const tvTopY = toY(c.tvTop);
+        const tvBotY = toY(c.tvBottom);
+        const tvPixH = tvBotY - tvTopY;
+        const collide = c.tvClear < 0 || c.bracketClear < 0;
+        const close = !collide && (c.tvClear < 5 || c.bracketClear < 5);
+        const tvColor = collide ? "#f87171" : close ? "#facc15" : "#4ade80";
+
+        // 電視外框（hover 時亮邊）
+        ctx.fillStyle = "#0f1922";
+        ctx.fillRect(tvLeft, tvTopY, tvDisplayW, tvPixH);
+        ctx.strokeStyle = isTvHov ? lighten(tvColor, 70) : tvColor;
+        ctx.lineWidth = isTvHov ? 3 : 2.5;
+        ctx.strokeRect(tvLeft, tvTopY, tvDisplayW, tvPixH);
+
+        // 螢幕
+        const bp = Math.max(2, Math.min(8, tvPixH * 0.06));
+        ctx.fillStyle = "#0a1520";
+        ctx.fillRect(
+          tvLeft + bp,
+          tvTopY + bp,
+          tvDisplayW - bp * 2,
+          tvPixH - bp * 2,
+        );
+
+        // 電視拖曳把手 + 標籤
+        if (isTvHov) {
+          const midTY = tvTopY + tvPixH / 2;
+          drawGrip(tvLeft + tvDisplayW / 2, midTY, "#ffffff55");
+          ctx.fillStyle = "#facc15";
+          ctx.font = "bold 10px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("調整位置", tvLeft + tvDisplayW + 4, midTY + 4);
+        }
+
+        // 標注 x 位置（靠近電視右側，但不超出畫面）
+        const annX = Math.min(tvLeft + tvDisplayW + 18, W - 110);
+        const annX2 = Math.min(annX + 52, W - 58);
+
+        const bracketClearColor =
+          c.bracketClear < 0
+            ? "#f87171"
+            : c.bracketClear < 5
+              ? "#facc15"
+              : "#60a5fa";
+        const tvClearColor =
+          c.tvClear < 0 ? "#f87171" : c.tvClear < 5 ? "#facc15" : "#4ade80";
+
+        // 左側：支架距天花板 / 支架高度 / 支架距地板
+        drawBrace(
+          26,
+          ceilY + 3,
+          brTopY,
+          fmt(c.bracketClear),
+          bracketClearColor,
+        );
+        drawBrace(54, brTopY, brBotY, fmt(p.bracketH), "#60a5fa");
+        drawBrace(26, brBotY, floorY - 3, fmt(c.bracketFloor), "#60a5fa");
+
+        // 右側：電視距天花板 / 電視高度 / 電視距地板
+        drawBrace(annX, ceilY + 3, tvTopY, fmt(c.tvClear), tvClearColor);
+        drawBrace(annX2, tvTopY, tvBotY, fmt(p.tvH), "#a78bfa");
+        drawBrace(annX, tvBotY, floorY - 3, fmt(c.tvBottom), "#4ade80");
+
+        drawHorizLine(tvLeft, toY(c.tvTop), tvLeft + tvDisplayW, "#4ade8033");
+        drawHorizLine(
+          tvLeft,
+          toY(c.tvBottom),
+          tvLeft + tvDisplayW,
+          "#4ade8033",
+        );
+
+        // 文字標籤
+        ctx.font = "12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#70708a";
+        ctx.fillText("天花板", W / 2, ceilY - 8);
+        ctx.fillText("地板", W / 2, floorY + 16);
+        ctx.fillStyle = "#505070";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`${p.ceilingH}cm`, 6, ceilY - 4);
+      }
+
+      /* ── 輔助繪圖 ── */
+      function drawGrip(cx, cy, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        [-4, 0, 4].forEach((dy) => {
+          ctx.beginPath();
+          ctx.moveTo(cx - 10, cy + dy);
+          ctx.lineTo(cx + 10, cy + dy);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      function lighten(hex, amt) {
+        const n = parseInt(hex.replace("#", ""), 16);
+        const r = Math.min(255, (n >> 16) + amt);
+        const g = Math.min(255, ((n >> 8) & 0xff) + amt);
+        const b = Math.min(255, (n & 0xff) + amt);
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function fmt(v) {
+        return v.toFixed(1) + "cm";
+      }
+
+      function drawBrace(x, y1, y2, label, color, textSide = "right") {
+        if (Math.abs(y2 - y1) < 8) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(x, y1);
+        ctx.lineTo(x, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        [y1, y2].forEach((y) => {
+          ctx.beginPath();
+          ctx.moveTo(x - 4, y);
+          ctx.lineTo(x + 4, y);
+          ctx.stroke();
+        });
+        ctx.font = "bold 10px sans-serif";
+        if (textSide === "left") {
+          ctx.textAlign = "right";
+          ctx.fillText(label, x - 6, (y1 + y2) / 2 + 4);
+        } else {
+          ctx.textAlign = "left";
+          ctx.fillText(label, x + 6, (y1 + y2) / 2 + 4);
+        }
+        ctx.restore();
+      }
+
+      function drawHorizLine(x1, y, x2, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      /* ── 拖曳：取滑鼠/觸碰的 CSS 座標 ── */
+      function getCanvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const src = e.touches ? e.touches[0] : e;
+        return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+      }
+
+      /* mousedown / touchstart */
+      function onDragStart(e) {
+        const p = params();
+        const L = sceneLayout(p);
+        const { x, y } = getCanvasPos(e);
+        const hit = hitTest(x, y, L);
+        if (!hit) return;
+        const startVal = hit === "bracket" ? p.bracketFromCeil : p.tvFromCeil;
+        drag = { target: hit, startY: y, startVal };
+        canvas.style.cursor = "grabbing";
+        e.preventDefault();
+      }
+
+      /* mousemove / touchmove */
+      function onDragMove(e) {
+        const { x, y } = getCanvasPos(e);
+        if (!drag) {
+          // hover 更新 cursor
+          const p = params();
+          const L = sceneLayout(p);
+          const hit = hitTest(x, y, L);
+          if (hit !== hoverTarget) {
+            hoverTarget = hit;
+            canvas.style.cursor = hit ? "grab" : "default";
+            draw();
+          }
+          return;
+        }
+        const p = params();
+        const L = sceneLayout(p);
+        const deltaCm = -(y - drag.startY) / L.scale;
+
+        if (drag.target === "bracket") {
+          const newFromCeil = Math.max(
+            0,
+            Math.min(
+              p.ceilingH - p.bracketH,
+              Math.round((drag.startVal - deltaCm) * 2) / 2,
+            ),
+          );
+          document.getElementById("bracketFromCeil").value = newFromCeil;
+        } else {
+          const newTvFromCeil = Math.max(
+            0,
+            Math.min(
+              p.ceilingH - p.tvH,
+              Math.round((drag.startVal - deltaCm) * 2) / 2,
+            ),
+          );
+          document.getElementById("tvFromCeil").value = newTvFromCeil;
+        }
+        draw();
+        e.preventDefault();
+      }
+
+      /* mouseup / touchend */
+      function onDragEnd() {
+        drag = null;
+        canvas.style.cursor = hoverTarget ? "grab" : "default";
+        saveToStorage();
+      }
+
+      canvas.addEventListener("mousedown", onDragStart);
+      canvas.addEventListener("mousemove", onDragMove);
+      canvas.addEventListener("mouseup", onDragEnd);
+      canvas.addEventListener("mouseleave", () => {
+        drag = null;
+        if (hoverTarget) {
+          hoverTarget = null;
+          canvas.style.cursor = "default";
+          draw();
+        }
+      });
+
+      canvas.addEventListener("touchstart", onDragStart, { passive: false });
+      canvas.addEventListener(
+        "touchmove",
+        (e) => {
+          if (drag) {
+            onDragMove(e);
+          }
+        },
+        { passive: false },
+      );
+      canvas.addEventListener("touchend", onDragEnd);
+
+      /* ── 輸入欄監聽 ── */
+      document.querySelectorAll('input[type="number"]').forEach((el) => {
+        el.addEventListener("input", () => {
+          draw();
+          saveToStorage();
+        });
+      });
+
+      const ro = new ResizeObserver(() => draw());
+      ro.observe(canvas);
+
+      loadFromStorage();
+      updateSlotButtons();
+      draw();
+    </script>
+  </body>
+</html>
